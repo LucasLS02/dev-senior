@@ -16,7 +16,7 @@ aprovação e só então posta um único review.
 ## Pipeline
 
 ```text
-Contexto → Histórico → review-diff → Filtro → GATE: aprovação → Postagem
+Contexto → Histórico → review-diff → Rodada anterior → Filtro → GATE: aprovação → Postagem
 ```
 
 Se uma etapa falhar, pare e reporte. Não pule etapas.
@@ -51,7 +51,7 @@ Leia tudo o que já foi dito na PR:
 ```bash
 gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=<N> -f query='
 query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){
-  reviewThreads(first:100){nodes{isResolved isOutdated path line
+  reviewThreads(first:100){nodes{id isResolved isOutdated path line
     comments(first:50){nodes{author{login} body url}}}}}}}'
 gh api repos/{owner}/{repo}/pulls/<N>/reviews --jq '.[] | {user: .user.login, state, body}'
 gh api repos/{owner}/{repo}/issues/<N>/comments --jq '.[] | {user: .user.login, body, html_url}'
@@ -66,7 +66,20 @@ diga isso: este review não tem método próprio sem ela.
 Rodar o código ou os testes da PR para reproduzir um achado exige o ok de quem
 pediu o review.
 
-### 4. Filtro
+### 4. Rodada anterior
+
+Descubra o usuário com `gh api user --jq .login`. Isole as threads com
+`isResolved: false` cujo primeiro comentário é seu:
+
+1. **Atendida:** o problema sumiu do código atual (`origin/pr/<N>`). Proponha
+   fechar no GATE.
+2. **Discordou:** resposta do autor ou de outro revisor contestando o ponto.
+   Apresente os argumentos e a avaliação no GATE para decidirem se fecha ou
+   mantém.
+3. **Sem correção ou parcial:** continua aberta. Alimenta "Ainda abertos" se o
+   `review-diff` reencontrar o ponto.
+
+### 5. Filtro
 
 Para cada achado `confirmado`, procure no histórico (threads, reviews e
 comentários, de qualquer rodada e de qualquer pessoa, você inclusive) se o mesmo
@@ -85,13 +98,15 @@ evidência do achado ainda vale.
 Ponto que a conversa recusou com argumento também não volta, a não ser que o
 código atual traga evidência nova.
 
-### 5. GATE: aprovação
+### 6. GATE: aprovação
 
 Apresente:
 
 1. **Confirmados.** Para cada um, de qualquer severidade, o texto exato que vai
    ser postado (formato abaixo) e a linha do diff onde ele vai ancorado (regra
    em Postagem).
+1. **Threads a fechar.** Da Rodada anterior, as atendidas no código atual, com link e motivo.
+1. **Discordâncias.** Respostas contestando comentários anteriores, com os argumentos e a recomendação para decisão.
 1. **Fora desta PR.** Confirmados sem nenhuma linha alterada que os cause: uma
    linha cada, com `arquivo:linha`. Não são postados.
 1. **Ainda abertos.** Dos confirmados, os que já tinham thread sem correção:
@@ -102,13 +117,20 @@ Apresente:
 1. **Regras alteradas.** Arquivos de regra que a PR muda (da Cobertura do
    `findings.md`): o review usou a versão da base, e a mudança é para decidir.
 
-**PARE.** Não poste nada até a aprovação explícita. Se editarem ou removerem
-pontos, aplique antes de postar.
+**PARE.** Não poste nada nem feche threads até a aprovação explícita. Se editarem
+ou removerem pontos, aplique antes de postar.
 
-### 6. Postagem
+### 7. Postagem
 
-Todos os comentários vão em **um único review** com `event=COMMENT`, que gera
-uma notificação só. Monte o JSON num arquivo temporário fora do repositório:
+Após aprovação no GATE:
+
+1. **Fechar threads aprovadas:**
+   ```bash
+   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -F id="<thread_id>"
+   ```
+2. **Postar review:** todos os comentários vão em **um único review** com
+   `event=COMMENT`, que gera uma notificação só. Monte o JSON num arquivo
+   temporário fora do repositório:
 
 ```json
 {
@@ -160,6 +182,8 @@ Em inglês, os rótulos são `Problem`, `Evidence` e `Impact`.
 | Postar achado que não é `confirmado` | Plausível vira pergunta no GATE; refutado não sai |
 | Postar o que já foi corrigido em outra rodada | O Filtro descarta; aparece em "Já corrigidos" |
 | Descartar um ponto só porque a thread foi resolvida | Confira o código atual: se o problema persiste, mantém |
+| Fechar thread antes do GATE | Fechamento exige aprovação explícita no GATE |
+| Fechar thread sem conferir no código atual | O que decide é o código da PR, não a resposta na thread |
 | Postar antes do "pode postar" | O GATE é obrigatório, mesmo com um único achado |
 | Um review por comentário | Um único review com todos os comentários |
 | Achado no `body` do review ou baixos agrupados | Cada achado ancorado na sua linha, no array `comments` |

@@ -24,23 +24,32 @@ class PrReviewTextTest(unittest.TestCase):
         self.assertLessEqual(len(self.skill.splitlines()), SKILL_MAX)
 
     def test_filter_drops_points_already_fixed_in_an_earlier_round(self):
-        text = self.section(r"4\. Filtro")
+        text = self.section(r"5\. Filtro")
         for word in ("outra rodada", "isResolved", "código atual", "corrigido"):
             self.assertIn(word, text)
 
     def test_filter_keeps_points_raised_but_still_unresolved(self):
-        text = self.section(r"4\. Filtro")
+        text = self.section(r"5\. Filtro")
         self.assertIn("ainda aberto", text)
         self.assertIn("mantém", text.lower())
 
+    def test_earlier_round_evaluates_our_threads_against_current_code(self):
+        earlier = self.section(r"4\. Rodada anterior")
+        for word in ("gh api user", "isResolved: false", "código atual", "Atendida", "Discordou"):
+            self.assertIn(word, earlier)
+        posting = self.section(r"7\. Postagem")
+        self.assertIn("resolveReviewThread", posting)
+
     def test_gate_lists_fixed_and_still_open_points(self):
-        text = self.section(r"5\. GATE: aprovação")
+        text = self.section(r"6\. GATE: aprovação")
         self.assertIn("Já corrigidos", text)
         self.assertIn("Ainda abertos", text)
+        self.assertIn("Threads a fechar", text)
+        self.assertIn("Discordâncias", text)
 
     def test_every_comment_is_anchored_on_a_diff_line(self):
-        gate = self.section(r"5\. GATE: aprovação")
-        posting = self.section(r"6\. Postagem")
+        gate = self.section(r"6\. GATE: aprovação")
+        posting = self.section(r"7\. Postagem")
         self.assertIn("ancorado", posting)
         self.assertIn("linha alterada", posting)
         for text in (gate, posting):
@@ -53,7 +62,7 @@ class PrReviewTextTest(unittest.TestCase):
         self.assertNotIn("agrupados", row)
 
     def test_gate_lists_rule_files_changed_by_the_pr(self):
-        self.assertIn("Regras alteradas", self.section(r"5\. GATE: aprovação"))
+        self.assertIn("Regras alteradas", self.section(r"6\. GATE: aprovação"))
 
 
 class RepoRulesDiscoveryTest(unittest.TestCase):
