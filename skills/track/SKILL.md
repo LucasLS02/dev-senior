@@ -17,7 +17,7 @@ O remoto é a fonte da verdade; `tracker.md` é cache e log. Não publique
 ## Entrada e configuração
 
 Receba a pasta e a origem da chamada (manual, refine, implement ou open-pr).
-Leia `AGENTS.md` da raiz. Sem `## Acompanhamento de projeto`, diga que não há
+Leia o `AGENTS.md` da raiz do repositório; se não tiver a seção, o da pasta de cima mais próxima que tenha. Sem `## Acompanhamento de projeto`, diga que não há
 acompanhamento e pare sem chamada remota. Exija ferramenta, acesso, projeto,
 tipo da spec e mapeamento dos status em andamento e em review; se faltar algo
 ou o acesso não estiver disponível, pare e explique, sem fallback. Leia somente

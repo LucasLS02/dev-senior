@@ -54,7 +54,7 @@ Falhou qualquer item: grave o `progress.md` só com a prontidão, **pare e
 pergunte**, sem escrever código. Passou: crie as linhas de todos os AC e de todas
 as tarefas como `pendente`.
 
-Se o `AGENTS.md` da raiz tiver `## Acompanhamento de projeto`, chame `track` com
+Se o `AGENTS.md` da raiz do repositório (ou, sem a seção, o da pasta de cima mais próxima que tenha) tiver `## Acompanhamento de projeto`, chame `track` com
 a pasta e origem `implement` na prontidão aprovada, em cada escalada, quando a
 decisão for registrada e na entrega. Sem a seção, não chame.
 
