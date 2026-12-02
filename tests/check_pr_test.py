@@ -119,6 +119,7 @@ class PrTest(PrCase):
 
     def test_ai_attribution_is_an_error(self):
         for line in ("🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+                     "Made with Claude Code", "🤖 feito por IA",
                      "Co-Authored-By: Claude <noreply@anthropic.com>"):
             self.assertError(self.errors(VALID.replace("Nenhum.\n", line + "\n")), "atribuição de IA")
 
