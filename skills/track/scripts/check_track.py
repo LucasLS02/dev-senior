@@ -5,8 +5,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
+import statistics
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 LEAK = re.compile(r"/Users/|/home/|[A-Za-z]:\\|ghp_[A-Za-z0-9]{20,}|github_pat_|AKIA[0-9A-Z]{16}|-----BEGIN")
@@ -119,6 +122,59 @@ def reconcile(desired: dict, remote: dict, previous_hash: str | None) -> dict:
             "events": missing_events(desired["events"], remote["comments"], desired["marker"])}
 
 
+def _positive(value, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        raise ValueError(f"{name} deve ser número positivo")
+    return float(value)
+
+
+def _business_day(day: date) -> date:
+    while day.weekday() >= 5:
+        day += timedelta(days=1)
+    return day
+
+
+def _rank(values: list[float], k: float) -> float:
+    ordered = sorted(values)
+    return ordered[max(0, math.ceil(k * len(ordered)) - 1)]
+
+
+def estimate(data: dict) -> dict:
+    """Três pontos por tarefa, correção pela classe (n ≥ 10) e datas em dias úteis."""
+    if not isinstance(data, dict) or not isinstance(data.get("tasks"), list) or not data["tasks"]:
+        raise ValueError("tasks deve ser lista não vazia")
+    expected = variance = 0.0
+    for task in data["tasks"]:
+        if not isinstance(task, dict):
+            raise ValueError("tarefa inválida")
+        o, m, p = (_positive(task.get(k), f"{task.get('id')}.{k}") for k in ("o", "m", "p"))
+        if not o <= m <= p:
+            raise ValueError(f"{task.get('id')}: exige o ≤ m ≤ p")
+        expected += (o + 4 * m + p) / 6
+        variance += ((p - o) / 6) ** 2
+    hours_per_day = _positive(data.get("hours_per_day"), "hours_per_day")
+    start, sprint_end = (date.fromisoformat(str(data.get(k))[:10]) for k in ("start", "sprint_end"))
+    history = data.get("history") or []
+    if not isinstance(history, list) or not all(isinstance(h, dict) for h in history):
+        raise ValueError("history deve ser lista de objetos")
+    ratios = [_positive(h.get("completed"), "completed") / _positive(h.get("original"), "original") for h in history]
+    # ponytail: só fator de correção da classe; previsão pela faixa da classe quando houver n ≥ 20
+    correction = round(statistics.median(ratios), 2) if len(ratios) >= 10 else None
+    original = math.ceil(round(expected * (correction or 1), 6))
+    first = _business_day(start)
+    finish = first
+    for _ in range(math.ceil(original / hours_per_day) - 1):
+        finish = _business_day(finish + timedelta(days=1))  # ponytail: ignora feriados
+    completed = [float(h["completed"]) for h in history]
+    return {"expected": round(expected, 2), "sd": round(math.sqrt(variance), 2),
+            "correction": correction, "original_estimate": original,
+            "basis": (f"corrigida pela classe (n={len(ratios)})" if correction else
+                      f"histórico insuficiente (n={len(ratios)})" if ratios else "sem histórico"),
+            "class_completed": ({"n": len(completed), "p50": _rank(completed, .5), "p85": _rank(completed, .85)}
+                                if correction else None),
+            "start": first.isoformat(), "finish": finish.isoformat(), "exceeds_sprint": finish > sprint_end}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -134,8 +190,13 @@ def main() -> int:
     tracker.add_argument("file", type=Path)
     diff = sub.add_parser("diff")
     diff.add_argument("file", type=Path, help="JSON com desired, remote e previous_hash")
+    est = sub.add_parser("estimate")
+    est.add_argument("file", type=Path, help="JSON com tasks (id, o, m, p), hours_per_day, start, sprint_end e history")
     args = parser.parse_args()
     try:
+        if args.command == "estimate":
+            print(json.dumps(estimate(json.loads(args.file.read_text(encoding="utf-8"))), ensure_ascii=False))
+            return 0
         if args.command == "leak":
             found = has_leak(args.file.read_text(encoding="utf-8"))
             print("vazamento" if found else "limpo")

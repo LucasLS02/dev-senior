@@ -19,8 +19,17 @@ class TrackTextTest(unittest.TestCase):
             self.assertIn("## Acompanhamento de projeto", text, path)
             self.assertIn("track", text, path)
 
+    def test_estimate_is_opt_in_and_never_copies_estimate(self):
+        skill = (ROOT / "skills/track/SKILL.md").read_text()
+        for phrase in ("`Estimativa`", "check_track.py estimate", "nunca copie a estimativa"):
+            self.assertIn(phrase, skill)
+        ref = (ROOT / "skills/track/references/estimativa.md").read_text()
+        for phrase in ("nunca copie", "o valor gravado é sempre o aceito", "fluxo-estimado",
+                       "dia útil seguinte ao fim", "a story não recebe horas"):
+            self.assertIn(phrase, ref)
+
     def test_references_exist(self):
-        for name in ("modelo-tracker", "github", "jira", "monday", "azure-boards"):
+        for name in ("modelo-tracker", "github", "jira", "monday", "azure-boards", "estimativa"):
             self.assertTrue((ROOT / "skills/track/references" / f"{name}.md").is_file(), name)
 
     def test_recovery_and_shared_item_contract(self):

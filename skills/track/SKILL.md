@@ -80,6 +80,9 @@ exige confirmação na primeira publicação. Sem card de origem, não crie nada
    Traduza escaladas usando efeito, alternativas e recomendação. Rode
    `python3 <pasta-da-skill>/scripts/check_track.py leak <arquivo>` em cada
    texto enviado; rejeite vazamentos e confira também manualmente.
+7. Se a configuração tiver `Estimativa`, leia `references/estimativa.md`: na
+   criação, proponha horas e datas com `check_track.py estimate <json>` e só grave
+   o aceito; na entrega, pergunte as horas realizadas, nunca copie a estimativa.
 
 ## Confirmação e execução
 
