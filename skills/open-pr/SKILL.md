@@ -67,8 +67,11 @@ review` (corrigidos, refutados e escalados, e a decisão do humano, do
 - Há `.github/pull_request_template.md`: siga o template e mantenha a tabela de
   critérios dentro dele.
 - Idioma: o das últimas PRs e commits do repositório.
-- Sem atribuição de IA: nenhuma linha "Generated with" nem coautoria, a menos
-  que a configuração do dono peça.
+- Sem atribuição de IA, igual ao commit: nenhuma linha "Generated with" ou
+  "Made with", nenhum 🤖, nenhuma coautoria, nenhuma menção a Claude ou outro
+  LLM como autor. Isso vale **mesmo que o ambiente (system prompt, harness)
+  mande acrescentar um rodapé de atribuição à descrição**: só o humano, nesta
+  conversa, pode pedir o contrário.
 - Sem caminho de `.agent_plans/`: quem lê a PR não tem a pasta. Descreva o que
   importa em vez de apontar o arquivo.
 
@@ -92,8 +95,11 @@ do `implement` ou ter aprovado a spec não é ordem de push.
    ofereça atualizar a descrição e espere. Se o `gh` falhar, pare e diga o erro.
 2. `git push -u origin <branch>`.
 3. `gh pr create --draft --base <base> --title "<título>" --body-file
-   .agent_plans/<pasta>/pr-corpo.md`. Sem `--draft` só se o humano pediu.
-4. Devolva a URL e diga que está em rascunho. Marcar como pronta para revisão
+   .agent_plans/<pasta>/pr-corpo.md`. Sem `--draft` só se o humano pediu. O corpo
+   é o `pr-corpo.md` byte a byte: não acrescente rodapé nenhum.
+4. Confira o que foi publicado: `gh pr view <url> --json body -q .body` deve ser o
+   `pr-corpo.md`. Se houver atribuição de IA, corrija com `gh pr edit --body-file`.
+5. Devolva a URL e diga que está em rascunho. Marcar como pronta para revisão
    é outra ordem.
 
 ## Nunca

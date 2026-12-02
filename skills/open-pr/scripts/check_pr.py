@@ -30,7 +30,7 @@ AC_HEAD = re.compile(r"^### (AC-\d{3})\b")
 AC_QUALITY = re.compile(r"^- (AC-Q\d{2})\b")
 LOCAL_PATH = ".agent_plans/"
 LEAK = re.compile(r"/Users/|/home/|[A-Za-z]:\\|ghp_[A-Za-z0-9]{20,}|github_pat_|AKIA[0-9A-Z]{16}|-----BEGIN")
-ATTRIBUTION = re.compile(r"Generated with|Co-Authored-By", re.I)
+ATTRIBUTION = re.compile(r"(Generated|Made|Created) with|Co-Authored-By|🤖|noreply@anthropic\.com", re.I)
 BODY_FILE = "pr-corpo.md"
 
 
