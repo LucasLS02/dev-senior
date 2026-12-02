@@ -83,6 +83,48 @@ class TrackTest(unittest.TestCase):
                          {"section": "igual", "status": False, "blocked": False, "events": []})
 
 
+    def test_estimate_sums_three_points_and_schedules_business_days(self):
+        result = track.estimate({"tasks": [{"id": "T1", "o": 2, "m": 4, "p": 12},
+                                           {"id": "T2", "o": 1, "m": 2, "p": 3}],
+                                 "hours_per_day": 6, "start": "2026-12-04", "sprint_end": "2026-12-07"})
+        # T1 = (2+16+12)/6 = 5; T2 = (1+8+3)/6 = 2; total 7 h → 2 dias úteis
+        self.assertEqual(result["expected"], 7.0)
+        self.assertEqual(result["original_estimate"], 7)
+        self.assertEqual(result["basis"], "sem histórico")
+        self.assertEqual((result["start"], result["finish"]), ("2026-12-04", "2026-12-07"))  # sexta → segunda
+        self.assertFalse(result["exceeds_sprint"])
+
+    def test_estimate_moves_weekend_start_and_flags_sprint_overflow(self):
+        result = track.estimate({"tasks": [{"id": "T1", "o": 10, "m": 12, "p": 14}],
+                                 "hours_per_day": 6, "start": "2026-12-05", "sprint_end": "2026-12-07"})
+        self.assertEqual((result["start"], result["finish"]), ("2026-12-07", "2026-12-08"))
+        self.assertTrue(result["exceeds_sprint"])
+        raw = track.estimate({"tasks": [{"id": "T1", "o": 1, "m": 1, "p": 1}], "hours_per_day": 6,
+                              "start": "2026-12-07", "sprint_end": "2026-12-07T00:00:00+00:00"})
+        self.assertFalse(raw["exceeds_sprint"])  # data crua do az
+
+    def test_estimate_corrects_by_class_history_only_with_ten_items(self):
+        base = {"tasks": [{"id": "T1", "o": 4, "m": 4, "p": 4}], "hours_per_day": 6,
+                "start": "2026-12-02", "sprint_end": "2026-12-07"}
+        few = track.estimate({**base, "history": [{"original": 4, "completed": 8}] * 9})
+        self.assertEqual((few["original_estimate"], few["correction"]), (4, None))
+        many = track.estimate({**base, "history": [{"original": 4, "completed": 6}] * 10})
+        self.assertEqual((many["original_estimate"], many["correction"]), (6, 1.5))
+        self.assertEqual(many["basis"], "corrigida pela classe (n=10)")
+        self.assertEqual(many["class_completed"], {"n": 10, "p50": 6, "p85": 6})
+
+    def test_estimate_rejects_invalid_input(self):
+        base = {"hours_per_day": 6, "start": "2026-12-02", "sprint_end": "2026-12-07"}
+        for task in ({"id": "T1", "o": 5, "m": 4, "p": 6}, {"id": "T1", "o": 0, "m": 1, "p": 2},
+                     {"id": "T1", "o": 1, "m": 2}, {"id": "T1", "o": True, "m": 2, "p": 3}):
+            with self.assertRaises(ValueError):
+                track.estimate({**base, "tasks": [task]})
+        for bad in ({"tasks": []}, {"hours_per_day": 0}, {"start": "amanhã"},
+                    {"history": [{"original": 0, "completed": 2}]}):
+            with self.assertRaises(ValueError):
+                track.estimate({**base, "tasks": [{"id": "T1", "o": 1, "m": 2, "p": 3}], **bad})
+
+
 PROGRESS = """## Prontidão
 | Checagem | Resultado |
 | --- | --- |
