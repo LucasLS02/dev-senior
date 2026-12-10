@@ -27,11 +27,18 @@ Rode no diretório do repo da PR, sem checkout e sem mexer na árvore de
 trabalho:
 
 ```bash
-gh pr view <N> --json number,title,body,url,baseRefName,headRefName,headRefOid,closingIssuesReferences,files
+gh pr view <N> --json number,title,body,url,state,isDraft,baseRefName,headRefName,headRefOid,closingIssuesReferences,files
 git fetch origin <baseRefName>
 git fetch origin pull/<N>/head:refs/remotes/origin/pr/<N>
 base=$(git merge-base origin/<baseRefName> origin/pr/<N>)
+me=$(gh api user --jq .login)
+gh api repos/{owner}/{repo}/pulls/<N>/reviews --jq "[.[] | select(.user.login==\"$me\" and .body != \"\")] | last | .commit_id"
 ```
+
+- **Elegibilidade:** `state` diferente de `OPEN`, pare e diga. `isDraft`,
+  pergunte se revisa assim mesmo. O `commit_id` do seu último review igual ao
+  `headRefOid`: o código não mudou; rode só Histórico e Rodada anterior, sem
+  `review-diff`, e vá ao GATE com o que eles derem.
 
 - **Card:** os issues de `closingIssuesReferences` (`gh issue view`) e os links
   da descrição. Se o card estiver numa ferramenta que você não abre, peça para
@@ -63,12 +70,18 @@ Use a skill `review-diff` com alvo `$base..origin/pr/<N>`, perfil `colega`, o
 card e saída `.agent_plans/pr-<N>/findings.md`. Sem a skill disponível, pare e
 diga isso: este review não tem método próprio sem ela.
 
+**Rodada nova:** com um review seu anterior (`commit_id` do Contexto) e
+`git merge-base --is-ancestor <commit_id> origin/pr/<N>` passando, passe ao
+`review-diff` os caminhos de `git diff --name-only <commit_id> origin/pr/<N>`.
+O alvo continua `$base..origin/pr/<N>`. Se não é ancestral (rebase ou
+force-push), revise tudo.
+
 Rodar o código ou os testes da PR para reproduzir um achado exige o ok de quem
 pediu o review.
 
 ### 4. Rodada anterior
 
-Descubra o usuário com `gh api user --jq .login`. Isole as threads com
+Com o usuário do Contexto (`$me`, de `gh api user`), isole as threads com
 `isResolved: false` cujo primeiro comentário é seu:
 
 1. **Atendida:** o problema sumiu do código atual (`origin/pr/<N>`). Proponha
@@ -77,7 +90,9 @@ Descubra o usuário com `gh api user --jq .login`. Isole as threads com
    Apresente os argumentos e a avaliação no GATE para decidirem se fecha ou
    mantém.
 3. **Sem correção ou parcial:** continua aberta. Alimenta "Ainda abertos" se o
-   `review-diff` reencontrar o ponto.
+   `review-diff` reencontrar o ponto. Numa rodada restrita (Rodada nova, no
+   passo 3), thread em arquivo fora dos caminhos vai direto para "Ainda
+   abertos": o código dela não mudou.
 
 ### 5. Filtro
 
@@ -160,6 +175,7 @@ montar o GATE.
 | Postar `plausível` como afirmação | Sai como `[pergunta]`, só se estiver em "Perguntas a postar"; refutado não sai |
 | Deixar um `plausível` de correção médio ou acima só com quem pediu o review | Vai para "Perguntas a postar" |
 | Comentário sem rótulo | Todo comentário abre com o rótulo da severidade ou `[pergunta]` |
+| Revisar de novo um head que você já revisou | Mesmo `commit_id`: só Histórico e Rodada anterior |
 | Postar o que já foi corrigido em outra rodada | O Filtro descarta; aparece em "Já corrigidos" |
 | Descartar um ponto só porque a thread foi resolvida | Confira o código atual: se o problema persiste, mantém |
 | Fechar thread antes do GATE | Fechamento exige aprovação explícita no GATE |

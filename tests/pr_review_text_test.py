@@ -91,7 +91,7 @@ class RepoRulesDiscoveryTest(unittest.TestCase):
 
 class ReviewRecallTest(unittest.TestCase):
     """Melhorias de 2026-12-10: recall do verificador, rótulos, sistema externo,
-    regra citada e o que não reportar."""
+    regra citada, o que não reportar, elegibilidade e re-review do delta."""
 
     def setUp(self):
         skills = SKILL.parents[1]
@@ -141,6 +141,16 @@ class ReviewRecallTest(unittest.TestCase):
             self.assertIn(word, self.skip)
         self.assertIn("nao-reportar.md", self.review_diff)
         self.assertIn("nao-reportar.md", self.verifier)
+
+    def test_eligibility_stops_on_closed_or_already_reviewed_head(self):
+        context = self.section(r"1\. Contexto")
+        for word in ("state", "isDraft", "commit_id", "headRefOid"):
+            self.assertIn(word, context)
+
+    def test_new_round_reviews_only_files_changed_since_last_review(self):
+        text = self.section(r"3\. review-diff")
+        self.assertIn("merge-base --is-ancestor", text)
+        self.assertIn("caminhos", text)
 
 
 if __name__ == "__main__":
