@@ -81,7 +81,7 @@ Descubra o usuário com `gh api user --jq .login`. Isole as threads com
 
 ### 5. Filtro
 
-Para cada achado `confirmado`, procure no histórico (threads, reviews e
+Para cada achado `confirmado` e cada candidato a "Perguntas a postar", procure no histórico (threads, reviews e
 comentários, de qualquer rodada e de qualquer pessoa, você inclusive) se o mesmo
 ponto já foi levantado. O que decide é o **código atual** da PR
 (`origin/pr/<N>`), não o estado da thread: releia o trecho e confira se a
@@ -95,16 +95,20 @@ evidência do achado ainda vale.
 | Resposta do autor com a correção, thread aberta | Não | Descarte: já corrigido |
 | Nunca levantado | Sim | Mantém |
 
-Ponto que a conversa recusou com argumento também não volta, a não ser que o
-código atual traga evidência nova.
+Ponto que a conversa recusou com argumento, ou pergunta que ela já respondeu,
+também não volta, a não ser que o código atual traga evidência nova.
 
 ### 6. GATE: aprovação
 
 Apresente:
 
 1. **Confirmados.** Para cada um, de qualquer severidade, o texto exato que vai
-   ser postado (formato abaixo) e a linha do diff onde ele vai ancorado (regra
-   em Postagem).
+   ser postado, com o rótulo (formato em `references/comentario.md`), e a linha
+   do diff onde ele vai ancorado (regra em Postagem).
+1. **Perguntas a postar.** Os `plausível` das lentes correção, segurança ou
+   requisito com severidade `médio` ou acima, que passaram pelo Filtro: o texto
+   `[pergunta]` que vai ser postado e a linha da âncora. Saem por padrão; quem
+   pediu o review pode cortar.
 1. **Threads a fechar.** Da Rodada anterior, as atendidas no código atual, com link e motivo.
 1. **Discordâncias.** Respostas contestando comentários anteriores, com os argumentos e a recomendação para decisão.
 1. **Fora desta PR.** Confirmados sem nenhuma linha alterada que os cause: uma
@@ -112,7 +116,7 @@ Apresente:
 1. **Ainda abertos.** Dos confirmados, os que já tinham thread sem correção:
    marque com o link da thread, para decidirem se postam de novo.
 1. **Já corrigidos.** Descartados pelo Filtro, uma linha cada, com o link.
-1. **Plausíveis.** A pergunta para quem pediu o review.
+1. **Plausíveis.** Os demais: a pergunta para quem pediu o review.
 1. **Refutados.** Uma linha cada, para mostrar o que foi descartado.
 1. **Regras alteradas.** Arquivos de regra que a PR muda (da Cobertura do
    `findings.md`): o review usou a versão da base, e a mudança é para decidir.
@@ -128,25 +132,9 @@ Após aprovação no GATE:
    ```bash
    gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -F id="<thread_id>"
    ```
-2. **Postar review:** todos os comentários vão em **um único review** com
-   `event=COMMENT`, que gera uma notificação só. Monte o JSON num arquivo
-   temporário fora do repositório:
-
-```json
-{
-  "commit_id": "<headRefOid>",
-  "event": "COMMENT",
-  "body": "<N pontos encontrados, comentados nas linhas>",
-  "comments": [
-    {"path": "src/x.py", "line": 42, "side": "RIGHT", "body": "<comentário>"},
-    {"path": "src/y.py", "start_line": 10, "line": 14, "side": "RIGHT", "start_side": "RIGHT", "body": "<comentário>"}
-  ]
-}
-```
-
-```bash
-gh api repos/{owner}/{repo}/pulls/<N>/reviews --input <arquivo.json>
-```
+2. **Postar review:** os confirmados e as perguntas aprovadas vão em **um
+   único review** com `event=COMMENT`, que gera uma notificação só. O JSON e
+   o comando estão em `references/comentario.md`.
 
 Todo comentário vai **ancorado numa linha do código**, no array `comments`,
 inclusive os de severidade baixa, um por achado. O `body` só leva a contagem,
@@ -160,26 +148,18 @@ Ao final, mostre o link do review (`html_url` da resposta).
 
 ## Formato do comentário
 
-Cada comentário tem exatamente estas três partes, nesta ordem:
-
-```markdown
-**Problema:** <o que está errado, em uma frase direta>
-
-**Evidência:** <o trecho, a linha, o chamador ou a saída que prova o problema, com `arquivo:linha`>
-
-**Impacto:** <o que quebra, em qual cenário, para quem>
-```
-
-O local já vem da âncora inline. O comentário termina no Impacto: a correção é
-decisão do autor da PR, e o campo `correção` do `findings.md` nunca é postado.
-Em inglês, os rótulos são `Problem`, `Evidence` e `Impact`.
+Rótulo (`[alto]`, `[pergunta]`…), Problema, Evidência e Impacto, sem
+correção: regras e exemplo em `references/comentario.md`. Leia antes de
+montar o GATE.
 
 ## Erros comuns
 
 | Erro | Correção |
 |---|---|
 | Revisar sem o `review-diff` | Sem ele, pare e diga que falta a skill |
-| Postar achado que não é `confirmado` | Plausível vira pergunta no GATE; refutado não sai |
+| Postar `plausível` como afirmação | Sai como `[pergunta]`, só se estiver em "Perguntas a postar"; refutado não sai |
+| Deixar um `plausível` de correção médio ou acima só com quem pediu o review | Vai para "Perguntas a postar" |
+| Comentário sem rótulo | Todo comentário abre com o rótulo da severidade ou `[pergunta]` |
 | Postar o que já foi corrigido em outra rodada | O Filtro descarta; aparece em "Já corrigidos" |
 | Descartar um ponto só porque a thread foi resolvida | Confira o código atual: se o problema persiste, mantém |
 | Fechar thread antes do GATE | Fechamento exige aprovação explícita no GATE |
