@@ -53,6 +53,7 @@ Quando a plataforma permitir delegação, use subagents em paralelo por ponto; p
 > - **Evidência:** `arquivo:linha`, trechos e saídas de comando que sustentam o veredito, incluindo a regra do repositório que se aplica, quando houver.
 > - **Se válido, proposta de correção:** o que muda, onde, por que essa é a forma certa neste código (padrão existente, teste, doc) e qual teste cobre a mudança.
 > - **Se inválido, motivo:** por que a mudança não deve ser feita.
+> - **Se o ponto pergunta como um sistema externo se comporta** (API de terceiro, fornecedor, banco fora do repositório) e a resposta não está escrita no repositório: o ponto é válido, e a proposta é registrar o fato, com a fonte (documentação do fornecedor, homologação, teste), na doc que o review lê (README do módulo, `AGENTS.md`, `docs/`). Assim a pergunta não volta em outra PR.
 >
 > Ponto: <autor, arquivo:linha, texto integral>
 
