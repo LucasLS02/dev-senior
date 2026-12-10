@@ -22,7 +22,7 @@ script lê o arquivo sem parser de YAML.
 | `severidade` | `crítico`, `alto`, `médio` ou `baixo` (régua abaixo) | `review-diff` |
 | `local` | `{arquivo: <caminho a partir da raiz>, linhas: <início>-<fim>}`; uma linha só pode ser `linhas: 42` | `review-diff` |
 | `problema` | O que está errado, numa frase direta | `review-diff` |
-| `viola` | O que o achado contraria: `AC-004`, `AGENTS.md` com a seção, o card, ou `—` | `review-diff` |
+| `viola` | O que o achado contraria: `AC-004`, o card, ou `—`. Regra de arquivo vai com `arquivo:linha` e o trecho literal entre aspas: `viola: REVIEW.md:12 "toda rota nova declara a permissão"` | `review-diff` |
 | `evidência` | O que prova o problema, com ao menos um `arquivo:linha`: trecho, chamador, comando e saída. Uma linha ou bloco `\|` | `review-diff` |
 | `impacto` | Cenário → consequência: o que quebra, quando, para quem | `review-diff` |
 | `verificação` | `{veredito: <veredito>, método: <método>}` | verificador do `review-diff` |

@@ -99,7 +99,8 @@ achado só, com a maior severidade e a lente que melhor explica a causa.
 
 ### 5. Verificador
 
-Siga `references/verificador.md` para cada candidato.
+Siga `references/verificador.md` para cada candidato, com
+`references/nao-reportar.md` (o verificador recebe os dois).
 
 - Com delegação: um subagent novo, que recebe só os candidatos (problema,
   local, evidência alegada) e acesso ao código, sem o raciocínio das lentes, e
