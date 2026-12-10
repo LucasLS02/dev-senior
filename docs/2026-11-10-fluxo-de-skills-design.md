@@ -493,6 +493,14 @@ documentação citadas pelas specs.
 - Convergência, aprovação presa à mudança, validador em script (junto com a
   `spec`) e as três portas de entrada.
 - Sem campo de confiança no achado; correção sugerida só para uso interno.
+- Comentário de review abre com um rótulo, no padrão já usado pelo time
+  (`[alto]`, `[médio]`, `[baixo]`, `[pergunta]`); `plausível` de correção,
+  segurança ou requisito com severidade média ou maior é postado como
+  pergunta por padrão; o verificador só refuta com `arquivo:linha`, e
+  afirmação sobre sistema externo sem prova no repositório fica `plausível`
+  (decidido em 2026-12-10, após a análise de 70 `findings.md` reais: nas PRs
+  #168, #171 e #175 do `connect`, bugs achados como `plausível` não chegaram
+  ao autor e foram apontados depois por outro revisor).
 - Sem camada de adaptadores; graphify fora por enquanto.
 - Métricas de complexidade, duplicação e desempenho como relatório para apoiar
   decisão.

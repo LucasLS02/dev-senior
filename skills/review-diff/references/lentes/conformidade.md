@@ -28,7 +28,8 @@ Sempre.
 
 ## O que conta como evidência
 
-A regra com `arquivo:linha` e a linha que a viola; ou o helper existente com
+A regra com `arquivo:linha` e o trecho literal dela, copiado sem paráfrase
+para `viola`, e a linha que a viola; ou o helper existente com
 `arquivo:linha` e o equivalente novo; ou os termos buscados e o que voltou.
 
 ## Não é desta lente
